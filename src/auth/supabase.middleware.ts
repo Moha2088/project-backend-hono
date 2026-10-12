@@ -1,0 +1,66 @@
+import { createServerClient, parseCookieHeader } from '@supabase/ssr'
+import { createClient, SupabaseClient } from '@supabase/supabase-js'
+import type { Context, MiddlewareHandler } from 'hono'
+import { setCookie } from 'hono/cookie'
+import type { CookieOptions } from 'hono/utils/cookie'
+import type { AppEnv, SupabaseBindings } from '../../env'
+
+
+declare module 'hono' {
+  interface ContextVariableMap {
+    supabase: SupabaseClient
+  }
+}
+
+export const getSupabase = (c: Context<AppEnv>) => {
+  return c.get('supabase')
+}
+
+export const getSupabaseAdmin = (c: Context<AppEnv>) => {
+  const supabaseEnv = c.env
+  
+  const supabaseAdmin = createClient(
+    supabaseEnv.SUPABASE_URL, supabaseEnv.SUPABASE_SERVICE_ROLE_KEY, {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false
+      }
+    }
+  )
+  
+  return supabaseAdmin
+}
+
+export const supabaseMiddleware = (): MiddlewareHandler<AppEnv> => {
+  return async (c, next) => {
+    const supabaseEnv: SupabaseBindings = c.env
+    const supabaseUrl = supabaseEnv.SUPABASE_URL
+    const supabasePublishableKey = supabaseEnv.SUPABASE_PUBLISHABLE_KEY
+
+    if (!supabaseUrl) {
+      throw new Error('SUPABASE_URL missing!')
+    }
+
+    if (!supabasePublishableKey) {
+      throw new Error('SUPABASE_PUBLISHABLE_KEY missing!')
+    }
+
+    const supabase = createServerClient(supabaseUrl, supabasePublishableKey, {
+      cookies: {
+        getAll() {
+          return parseCookieHeader(c.req.header('Cookie') ?? '')
+        },
+        setAll(cookiesToSet, cacheHeaders) {
+          cookiesToSet.forEach(({ name, value, options }) =>
+            setCookie(c, name, value, options as CookieOptions)
+          )
+          Object.entries(cacheHeaders).forEach(([key, value]) => c.header(key, value))
+        },
+      },
+    })
+
+    c.set('supabase', supabase)
+
+    await next()
+  }
+}
