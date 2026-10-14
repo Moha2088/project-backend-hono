@@ -8,10 +8,12 @@
     "@scalar/hono-api-reference": "^0.12.11",
     "@supabase/ssr": "^0.12.7",
     "hono": "^4.13.13",
+    "jose": "^6.2.12",
     "supabase-js": "^0.0.1-security",
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@types/bun": "latest"
+    "@types/bun": "latest",
+    "wrangler": "^4.149.0"
   }
 }

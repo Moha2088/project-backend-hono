@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { AppEnv } from "../../env";
 import { zValidator } from "@hono/zod-validator";
 import { loginSchema, registerSchema } from "./schema";
+import { getToken } from "../../utils/auth/getToken";
 
 
 export const authRouter = new Hono<AppEnv>()
@@ -11,14 +12,16 @@ authRouter.post("/register", zValidator("json", registerSchema), async(c) => {
     
     const supabase = c.get("supabase")
 
-
-    const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-            data: { name }
-        }
-    })
+    const { data, error } = await supabase.auth
+        .signUp({
+            email,
+            password,
+            options: {
+                data: { 
+                    name
+                }
+            }
+        })
 
     if (error) {
         return c.json(error)
@@ -26,13 +29,13 @@ authRouter.post("/register", zValidator("json", registerSchema), async(c) => {
 
     return c.json({
         access_token: data.session?.access_token
-    })
+    }, 201)
 })
 
 authRouter.post("/login", zValidator("json", loginSchema), async(c) => {
     const { email, password } = c.req.valid("json")
 
-    const supabase = await c.get("supabase")
+    const supabase = c.get("supabase")
 
     const { data, error } = await supabase.auth.signInWithPassword({
         email,
@@ -43,8 +46,45 @@ authRouter.post("/login", zValidator("json", loginSchema), async(c) => {
         return c.json(error)
     }
 
-
     return c.json({
         access_token: data.session.access_token,
     })
+})
+
+authRouter.get("/me", async(c) => {
+    const supabase = c.get("supabase")
+
+    const headerValue = c.req.header("Authorization")
+
+    if(!headerValue || !headerValue.startsWith("Bearer")) {
+        return c.text("Unauthorized", 401)
+    }
+
+    const token = getToken(headerValue)
+
+    const { data, error } = await supabase.auth.getUser(token)
+
+    if (error) {
+        return c.json(error)
+    }
+    
+    const user = {
+        id: data.user?.id,
+        email: data.user?.email,
+        role: data.user?.role,
+    }
+
+    return c.json(user)
+})
+
+authRouter.post("/sign-out", async(c) => {
+    const supabase = c.get("supabase")
+
+    const { error } = await supabase.auth.signOut()
+
+    if(error) {
+        return c.json(error)
+    }
+
+    return c.body(null)
 })

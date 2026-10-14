@@ -1,0 +1,28 @@
+{
+    "$schema": "node_modules/wrangler/config-schema.json",
+    "name": "project-backend",
+    "main": "src/index.ts",
+    "compatibility_date": "2026-08-27",
+    "observability": {
+        "logs": {
+            "enabled": true,
+            "invocation_logs": true
+        },
+
+        "traces": {
+            "enabled": true
+        },
+
+    },
+
+    "secrets": {
+        "required": [
+            "SUPABASE_URL",
+            "SUPABASE_PUBLISHABLE_KEY",
+            "SUPABASE_SECRET_KEY",
+            "SIGNED_URL_EXPIRATION",
+            "USERS_BUCKET",
+            "PROJECTS_BUCKET"
+        ]
+    }
+}

@@ -3,7 +3,7 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js'
 import type { Context, MiddlewareHandler } from 'hono'
 import { setCookie } from 'hono/cookie'
 import type { CookieOptions } from 'hono/utils/cookie'
-import type { AppEnv, SupabaseBindings } from '../../env'
+import { AppEnv, SupabaseBindings } from '../env'
 
 
 declare module 'hono' {
@@ -20,14 +20,14 @@ export const getSupabaseAdmin = (c: Context<AppEnv>) => {
   const supabaseEnv = c.env
   
   const supabaseAdmin = createClient(
-    supabaseEnv.SUPABASE_URL, supabaseEnv.SUPABASE_SERVICE_ROLE_KEY, {
+    supabaseEnv.SUPABASE_URL, supabaseEnv.SUPABASE_SECRET_KEY, {
       auth: {
         autoRefreshToken: false,
         persistSession: false
       }
     }
   )
-  
+
   return supabaseAdmin
 }
 
