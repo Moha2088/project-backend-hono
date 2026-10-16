@@ -1,26 +1,32 @@
-import { Hono } from "hono";
-import { AppEnv } from "../../env";
-import { zValidator } from "@hono/zod-validator";
-import { deleteUserSchema, getUserSchema, patchUserBodySchema, patchUserParamSchema } from "./schema";
-import { getToken } from "../../utils/auth/getToken";
+import { Hono } from "hono"
+import { AppEnv } from "../../env"
+import { zValidator } from "@hono/zod-validator"
+import {
+    deleteAvatarParamSchema,
+    deleteUserSchema,
+    getUserSchema,
+    patchUserBodySchema,
+    patchUserParamSchema,
+} from "./schema"
+import { getToken } from "../../utils/auth/getToken"
 
 export const userRouter = new Hono<AppEnv>()
 
-userRouter.get("/:id", zValidator("param", getUserSchema), async(c) => {
+userRouter.get("/:id", zValidator("param", getUserSchema), async (c) => {
     const { id } = c.req.valid("param")
 
     const supabase = c.get("supabase")
 
     const { data, error } = await supabase.auth.admin.getUserById(id)
 
-    if(error) {
+    if (error) {
         return c.json(error)
     }
 
     return c.json({
         id: data.user.id,
         email: data.user.email,
-        role: data.user.role
+        role: data.user.role,
     })
 })
 
@@ -30,34 +36,37 @@ interface PatchUser {
     password: string
 }
 
+userRouter.patch(
+    "/:id",
+    zValidator("json", patchUserBodySchema),
+    zValidator("param", patchUserParamSchema),
+    async (c) => {
+        const { email, name, password } = c.req.valid("json")
 
-userRouter.patch("/:id", zValidator("json", patchUserBodySchema), zValidator("param", patchUserParamSchema), async(c) => {
-    const { email, name, password } = c.req.valid("json")
+        const updates: Partial<PatchUser> = {}
 
-    const updates: Partial<PatchUser> = { }
+        if (email) updates.email = email
+        if (name) updates.name = name
+        if (password) updates.password = password
 
-    if(email) updates.email = email
-    if(name) updates.name = name
-    if(password) updates.password = password
+        const supabase = c.get("supabase")
 
-    const supabase = c.get("supabase")
+        const { error } = await supabase.auth.updateUser(updates)
 
-    const { error } = await supabase.auth.updateUser(updates)
+        if (error) {
+            return c.json(error)
+        }
 
-    if(error) {
-        return c.json(error)
-    }
+        return c.body(null, 204)
+    },
+)
 
-    return c.body(null, 204)
-})
-
-
-userRouter.delete("/:id", zValidator("param", deleteUserSchema), async(c) => {
+userRouter.delete("/:id", zValidator("param", deleteUserSchema), async (c) => {
     const { id } = c.req.valid("param")
 
     const headerValue = c.req.header("Authorization")
 
-    if(!headerValue || headerValue.startsWith("Bearer")) {
+    if (!headerValue || headerValue.startsWith("Bearer")) {
         return c.body(null, 401)
     }
 
@@ -67,13 +76,14 @@ userRouter.delete("/:id", zValidator("param", deleteUserSchema), async(c) => {
 
     const { error } = await supabase.auth.admin.getUserById(id)
 
-    if(error) {
+    if (error) {
         return c.json(error)
     }
 
-    const { data, error: deleteError } = await supabase.auth.admin.deleteUser(id)
+    const { data, error: deleteError } =
+        await supabase.auth.admin.deleteUser(id)
 
-    if(deleteError) {
+    if (deleteError) {
         return c.json(deleteError)
     }
 
@@ -81,7 +91,6 @@ userRouter.delete("/:id", zValidator("param", deleteUserSchema), async(c) => {
 })
 
 userRouter.post("/upload", async (c) => {
-
     const headerValue = c.req.header("Authorization")
 
     if (!headerValue || !headerValue.startsWith("Bearer")) {
@@ -92,7 +101,8 @@ userRouter.post("/upload", async (c) => {
 
     const token = getToken(headerValue)
 
-    const { data: userData, error: userError } = await supabase.auth.getUser(token)
+    const { data: userData, error: userError } =
+        await supabase.auth.getUser(token)
 
     if (userError) {
         return c.body(null, 401)
@@ -107,20 +117,24 @@ userRouter.post("/upload", async (c) => {
 
     const currentUserId = userData.user.id
 
-    const { data, error } = await supabase
-        .storage
+    const { data, error } = await supabase.storage
         .from(c.env.USERS_BUCKET)
-        .upload(`${currentUserId}/${file.name}`, file)
+        .upload(`${currentUserId}/avatars/${file.name}`, file)
 
     if (error) {
         return c.json(error)
     }
 
+    console.log("full_path", data.path)
+
     const { error: saveErr } = await supabase
-        .from("public.profiles")
-        .insert({
-            file_path: data.fullPath
+        .from("profiles")
+        .update({
+            file_path: data.path,
         })
+        .eq("user_id", currentUserId)
+
+    console.log("Updated row with user_id: " + currentUserId)
 
     if (saveErr) {
         return c.json(error)
@@ -129,8 +143,7 @@ userRouter.post("/upload", async (c) => {
     return c.body(null, 201)
 })
 
-
-userRouter.get("/avatar", async (c) => { 
+userRouter.get("/avatar", async (c) => {
     const headerValue = c.req.header("Authorization")
 
     if (!headerValue || !headerValue.startsWith("Bearer")) {
@@ -141,7 +154,8 @@ userRouter.get("/avatar", async (c) => {
 
     const token = getToken(headerValue)
 
-    const { data: userData, error: userError } = await supabase.auth.getUser(token)
+    const { data: userData, error: userError } =
+        await supabase.auth.getUser(token)
 
     if (userError) {
         return c.body(null, 401)
@@ -152,6 +166,8 @@ userRouter.get("/avatar", async (c) => {
         .select("file_path")
         .eq("id", userData.user.id)
 
+    console.log(path)
+
     if (err) {
         console.log("Err")
         return c.json(err)
@@ -161,9 +177,57 @@ userRouter.get("/avatar", async (c) => {
     //     .storage
     //     .from(c.env.USERS_BUCKET)
     //     .createSignedUrl(, expiresIn)
-    // 
+    //
     return c.json({
         id: userData.user.id,
-        path: path
+        path: path,
     })
 })
+
+userRouter.delete(
+    "/avatar/:id",
+    zValidator("param", deleteAvatarParamSchema),
+    async (c) => {
+        const { id } = c.req.valid("param")
+
+        const headerValue = c.req.header("Authorization")
+
+        if (!headerValue || !headerValue.startsWith("Bearer")) {
+            return c.body(null, 401)
+        }
+
+        const supabase = c.get("supabase")
+
+        const token = getToken(headerValue)
+
+        const { data: userData, error: userError } =
+            await supabase.auth.getUser(token)
+
+        if (userError) {
+            return c.body(null, 401)
+        }
+
+        const { data: fileData } = await supabase
+            .from("profiles")
+            .select("file_path")
+            .eq("user_id", id)
+            .maybeSingle()
+
+        console.log("got file path: " + fileData?.file_path)
+
+        const { data, error } = await supabase.storage
+            .from("users")
+            .remove([fileData?.file_path])
+
+        const { error: deleteErr } = await supabase
+            .from("profiles")
+            .update({
+                file_path: null,
+            })
+            .eq("id", userData.user.id)
+
+        // console.log(data)
+
+        return c.body(null, 204)
+    },
+)

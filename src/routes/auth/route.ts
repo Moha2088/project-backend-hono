@@ -1,48 +1,49 @@
-import { Hono } from "hono";
-import { AppEnv } from "../../env";
-import { zValidator } from "@hono/zod-validator";
-import { loginSchema, registerSchema } from "./schema";
-import { getToken } from "../../utils/auth/getToken";
-
+import { Hono } from "hono"
+import { AppEnv } from "../../env"
+import { zValidator } from "@hono/zod-validator"
+import { loginSchema, registerSchema } from "./schema"
+import { getToken } from "../../utils/auth/getToken"
 
 export const authRouter = new Hono<AppEnv>()
 
-authRouter.post("/register", zValidator("json", registerSchema), async(c) => {
+authRouter.post("/register", zValidator("json", registerSchema), async (c) => {
     const { email, name, password } = c.req.valid("json")
-    
+
     const supabase = c.get("supabase")
 
-    const { data, error } = await supabase.auth
-        .signUp({
-            email,
-            password,
-            options: {
-                data: { 
-                    name
-                }
-            }
-        })
+    const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+            data: {
+                name,
+            },
+        },
+    })
 
     if (error) {
         return c.json(error)
     }
 
-    return c.json({
-        access_token: data.session?.access_token
-    }, 201)
+    return c.json(
+        {
+            access_token: data.session?.access_token,
+        },
+        201,
+    )
 })
 
-authRouter.post("/login", zValidator("json", loginSchema), async(c) => {
+authRouter.post("/login", zValidator("json", loginSchema), async (c) => {
     const { email, password } = c.req.valid("json")
 
     const supabase = c.get("supabase")
 
     const { data, error } = await supabase.auth.signInWithPassword({
         email,
-        password
+        password,
     })
 
-    if(error) {
+    if (error) {
         return c.json(error)
     }
 
@@ -51,12 +52,12 @@ authRouter.post("/login", zValidator("json", loginSchema), async(c) => {
     })
 })
 
-authRouter.get("/me", async(c) => {
+authRouter.get("/me", async (c) => {
     const supabase = c.get("supabase")
 
     const headerValue = c.req.header("Authorization")
 
-    if(!headerValue || !headerValue.startsWith("Bearer")) {
+    if (!headerValue || !headerValue.startsWith("Bearer")) {
         return c.text("Unauthorized", 401)
     }
 
@@ -67,7 +68,7 @@ authRouter.get("/me", async(c) => {
     if (error) {
         return c.json(error)
     }
-    
+
     const user = {
         id: data.user?.id,
         email: data.user?.email,
@@ -77,12 +78,12 @@ authRouter.get("/me", async(c) => {
     return c.json(user)
 })
 
-authRouter.post("/sign-out", async(c) => {
+authRouter.post("/sign-out", async (c) => {
     const supabase = c.get("supabase")
 
     const { error } = await supabase.auth.signOut()
 
-    if(error) {
+    if (error) {
         return c.json(error)
     }
 

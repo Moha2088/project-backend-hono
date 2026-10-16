@@ -8,7 +8,7 @@ interface CreateAccessTokenParams {
 
 export async function createAccessToken(params: CreateAccessTokenParams) {
     const { sub, name, email } = params
-    
+
     const accessToken = await new SignJWT({
         sub,
         name,
@@ -20,6 +20,6 @@ export async function createAccessToken(params: CreateAccessTokenParams) {
         .sign(new TextEncoder().encode(Bun.env.JWT_SECRET!))
 
     return {
-        accessToken
+        accessToken,
     }
 }

@@ -1,4 +1,3 @@
-export function getToken(headerValue: string){
-    return headerValue
-        .split(" ")[1]
+export function getToken(headerValue: string) {
+    return headerValue.split(" ")[1]
 }
