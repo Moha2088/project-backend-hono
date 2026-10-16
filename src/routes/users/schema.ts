@@ -25,6 +25,10 @@ export const deleteUserSchema = z.object({
     id: z.uuid(),
 })
 
+export const getAvatarSchema = z.object({
+    id: z.uuid()
+})
+
 export const deleteAvatarParamSchema = z.object({
     id: z.uuid(),
 })
