@@ -164,24 +164,31 @@ userRouter.get("/avatar/:id", zValidator("param", getAvatarSchema), async (c) =>
         return c.body(null, 401)
     }
 
+    console.log("Got user")
+
     const { data: fileData, error: err } = await supabase
         .from("profiles")
         .select("file_path")
         .eq("user_id", id)
         .maybeSingle()
 
-    
-
     if (err) {
-        console.log("Err")
         return c.json(err)
     }
+
+    console.log("Got file_path: " + fileData?.file_path)
 
     const { data, error } = await supabase
         .storage
         .from(c.env.USERS_BUCKET)
         .createSignedUrl(fileData?.file_path, Number(c.env.SIGNED_URL_EXPIRATION))
-    
+
+
+    if(error) {
+        return c.json(error)
+    }
+
+    console.log("Got signed url")
 
     return c.json({
         signedUrl: data?.signedUrl

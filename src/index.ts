@@ -7,7 +7,7 @@ import { userRouter } from "./routes/users/route"
 import { authRouter } from "./routes/auth/route"
 import { notFoundMiddleware } from "./auth/notFound.middleware"
 import { projectRouter } from "./routes/projects/route"
-import { organisationRouter } from "./routes/organisations"
+import { organisationRouter } from "./routes/organisations/route"
 
 const app = new Hono<AppEnv>().basePath("/api/v1")
 app.use("*", supabaseMiddleware())
