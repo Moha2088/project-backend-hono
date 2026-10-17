@@ -26,3 +26,6 @@ jobs:
               run: bun lint-apply
 
             # - name: Test
+
+            - name: Deploy preview
+              run: bunx wrangler preview
