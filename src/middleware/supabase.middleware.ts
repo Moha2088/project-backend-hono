@@ -4,10 +4,11 @@ import type { Context, MiddlewareHandler } from "hono"
 import { setCookie } from "hono/cookie"
 import type { CookieOptions } from "hono/utils/cookie"
 import { AppEnv, SupabaseBindings } from "../env"
+import type { Database } from "../../supabase/types/database.types"
 
 declare module "hono" {
     interface ContextVariableMap {
-        supabase: SupabaseClient
+        supabase: SupabaseClient<Database>
     }
 }
 
@@ -18,7 +19,7 @@ export const getSupabase = (c: Context<AppEnv>) => {
 export const getSupabaseAdmin = (c: Context<AppEnv>) => {
     const supabaseEnv = c.env
 
-    const supabaseAdmin = createClient(
+    const supabaseAdmin = createClient<Database>(
         supabaseEnv.SUPABASE_URL,
         supabaseEnv.SUPABASE_SECRET_KEY,
         {
@@ -46,10 +47,17 @@ export const supabaseMiddleware = (): MiddlewareHandler<AppEnv> => {
             throw new Error("SUPABASE_PUBLISHABLE_KEY missing!")
         }
 
-        const supabase = createServerClient(
+        const authorization = c.req.header("Authorization")
+
+        const authorizationOptions = authorization
+            ? { global: { headers: { Authorization: authorization } } }
+            : {}
+
+        const supabase = createServerClient<Database>(
             supabaseUrl,
             supabasePublishableKey,
             {
+                ...authorizationOptions,
                 cookies: {
                     getAll() {
                         return parseCookieHeader(c.req.header("Cookie") ?? "")

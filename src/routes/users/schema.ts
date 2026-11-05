@@ -1,4 +1,3 @@
-import { password } from "bun"
 import z from "zod"
 
 export const getUserSchema = z.object({
@@ -6,15 +5,15 @@ export const getUserSchema = z.object({
 })
 
 export const patchUserBodySchema = z.object({
-    email: z.email(),
-    name: z.string(),
+    email: z.email().optional(),
+    name: z.string().optional(),
     password: z
         .string()
         .min(8, "Password must be at least 8 characters")
         .regex(
             /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/,
             "Password must be at least 8 characters and include an uppercase letter, a lowercase letter, a number, and a special character",
-        ),
+        ).optional(),
 })
 
 export const patchUserParamSchema = z.object({
@@ -26,7 +25,7 @@ export const deleteUserSchema = z.object({
 })
 
 export const getAvatarSchema = z.object({
-    id: z.uuid()
+    id: z.uuid(),
 })
 
 export const deleteAvatarParamSchema = z.object({

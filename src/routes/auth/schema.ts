@@ -1,4 +1,3 @@
-import { password } from "bun"
 import z from "zod"
 
 export const registerSchema = z.object({
@@ -14,3 +13,8 @@ export const registerSchema = z.object({
 })
 
 export const loginSchema = registerSchema.omit({ name: true })
+
+
+export const resetPasswordSchema = z.object({
+    email: z.email()
+})

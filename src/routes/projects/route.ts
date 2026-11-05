@@ -2,9 +2,9 @@ import { Hono } from "hono"
 import { AppEnv } from "../../env"
 import { zValidator } from "@hono/zod-validator"
 import { getFileSchema, postProjectSchema } from "./schema"
-import { email } from "zod"
 import { State } from "./types"
 import { getState } from "../../utils/projects/getState"
+import { ContentfulStatusCode } from "hono/utils/http-status"
 
 export const projectRouter = new Hono<AppEnv>()
 projectRouter.use(async (c, next) => {
@@ -34,17 +34,16 @@ projectRouter.post("/", zValidator("json", postProjectSchema), async (c) => {
         end_date,
     })
 
-    const { data, error } = await supabase.from("public.projects").insert({
+    const { data, error } = await supabase.from("project").insert({
         name,
-        email,
         description,
-        start_date,
-        end_date,
+        start_date: start_date.toString(),
+        end_date: end_date.toString(),
         state,
     })
 
     if (error) {
-        return c.json(error)
+        return c.json(error, 500)
     }
 
     return c.body(null, 201)
@@ -53,7 +52,7 @@ projectRouter.post("/", zValidator("json", postProjectSchema), async (c) => {
 projectRouter.post("/upload", async (c) => {
     const headerValue = c.req.header("Authorization")
 
-    if (!headerValue || !headerValue.startsWith("Bearer")) {
+    if (!headerValue?.startsWith("Bearer")) {
         return c.body(null, 401)
     }
 
@@ -72,6 +71,7 @@ projectRouter.post("/upload", async (c) => {
     if (userError) {
         return c.json(userError)
     }
+
     const filePath = `${userData.user?.id}/${file.name}`
 
     const { data, error } = await supabase.storage
@@ -79,12 +79,10 @@ projectRouter.post("/upload", async (c) => {
         .upload(filePath, file)
 
     if (error) {
-        return c.json(error)
+        return c.json(error, error.status as ContentfulStatusCode)
     }
 
-    console.log("Full Path: " + data.fullPath)
-
-    return c.json(file)
+    return c.body(null, 204)
 })
 
 projectRouter.get("/image", zValidator("json", getFileSchema), async (c) => {
@@ -92,13 +90,13 @@ projectRouter.get("/image", zValidator("json", getFileSchema), async (c) => {
 
     const headerValue = c.req.header("Authorization")
 
-    if (!headerValue || !headerValue.startsWith("Bearer")) {
+    if (!headerValue?.startsWith("Bearer")) {
         return c.body(null, 401)
     }
 
     const supabase = c.get("supabase")
 
-    const expiresIn = parseInt(c.env.SIGNED_URL_EXPIRATION ?? "3600")
+    const expiresIn = Number(c.env.SIGNED_URL_EXPIRATION ?? "3600")
 
     const { data, error } = await supabase.storage
         .from(c.env.PROJECTS_BUCKET)
