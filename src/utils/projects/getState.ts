@@ -1,4 +1,4 @@
-import { State } from "../../routes/projects/types"
+import type { State } from "../../routes/projects/types"
 
 interface GetStateParams {
     start_date: Date

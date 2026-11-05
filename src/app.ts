@@ -1,0 +1,35 @@
+import { Hono } from "hono"
+import { supabaseMiddleware } from "./middleware/supabase.middleware"
+import { AppEnv } from "./env"
+import { secureHeaders } from "hono/secure-headers"
+import { Scalar } from "@scalar/hono-api-reference"
+import { userRouter } from "./routes/users/route"
+import { authRouter } from "./routes/auth/route"
+import { notFoundMiddleware } from "./middleware/notFound.middleware"
+import { projectRouter } from "./routes/projects/route"
+import { organisationRouter } from "./routes/organisations/route"
+import { contextStorage } from "hono/context-storage"
+import { agentRouter } from "./routes/agents/route"
+
+export const createApp = () => {
+    const app = new Hono<AppEnv>().basePath("/api/v1")
+    app.use("*", supabaseMiddleware())
+    app.use(secureHeaders())
+    app.use(contextStorage())
+
+    app.route("/users", userRouter)
+    app.route("/auth", authRouter)
+    app.route("/projects", projectRouter)
+    app.route("/organisations", organisationRouter)
+    app.route("/agents", agentRouter)
+
+    app.get("/docs", Scalar({ url: "/docs" }))
+
+    app.get("/", (c) => {
+        return c.text("Hello Hono!")
+    })
+
+    app.notFound(notFoundMiddleware)
+
+    return app
+}

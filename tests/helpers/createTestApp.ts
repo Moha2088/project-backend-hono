@@ -1,15 +1,26 @@
-import { Hono } from "hono"
-import { userRouter } from "../../src/routes/users/route"
-import { authRouter } from "../../src/routes/auth/route"
-import { projectRouter } from "../../src/routes/projects/route"
-import { organisationRouter } from "../../src/routes/organisations/route"
+import { createApp } from "../../src/app"
+import { testEnv } from "./env"
 
-export function createTestApp(): Hono {
-    const app = new Hono()
-    app.route("/users", userRouter)
-    app.route("/auth", authRouter)
-    app.route("/projects", projectRouter)
-    app.route("/organisations", organisationRouter)
+export const testApp = createApp()
 
-    return app
+type CustomRequestInit = Omit<RequestInit, "body"> & {
+    body?: object
+}
+
+
+export const apiRequest = (
+    path: string,
+    init: CustomRequestInit,
+    accessToken?: string,
+) => {
+
+    const { body } = init
+
+    const headers = new Headers(init.headers)
+
+    if (accessToken) {
+        headers.set("Authorization", `Bearer ${accessToken}`)
+    }
+
+    return testApp.request(path, { ...init, headers, body: JSON.stringify(body) }, testEnv)
 }
