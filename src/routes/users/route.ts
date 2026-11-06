@@ -75,7 +75,6 @@ userRouter.patch(
 
         const supabase = c.get("supabase")
 
-
         const { data: userData, error: userError } = await supabase.auth.getUser(token)
 
         if(userError) {

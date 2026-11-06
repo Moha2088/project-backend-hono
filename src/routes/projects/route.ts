@@ -7,6 +7,7 @@ import { getState } from "../../utils/projects/getState"
 import { ContentfulStatusCode } from "hono/utils/http-status"
 import { getToken } from "../../utils/auth/getToken"
 
+
 export const projectRouter = new Hono<AppEnv>()
 projectRouter.use(async (c, next) => {
     const supabase = c.get("supabase")
@@ -63,6 +64,7 @@ projectRouter.post("/:organisation_id", zValidator("json", postProjectSchema), z
         description,
         start_date: start_date.toISOString(),
         end_date: end_date.toISOString(),
+
         state,
         organisation_id,
     })

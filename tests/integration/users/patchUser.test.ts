@@ -3,7 +3,6 @@ import { createTestUser } from "../../helpers/testUser"
 import { apiRequest } from "../../helpers/createTestApp"
 import { password } from "bun"
 import { createAdminClient } from "../../helpers/supabaseClient"
-import { email } from "zod"
 
 describe("PATCH /users/:id", () => {
     // test("should patch user when user exists", async() => {
@@ -36,6 +35,7 @@ describe("PATCH /users/:id", () => {
             method: "PATCH",
             headers: {
                 "Authorization": `Bearer ${otherToken}`
+
             },
             body: {
                 email: "updated@example.com",
@@ -44,5 +44,6 @@ describe("PATCH /users/:id", () => {
         })
 
         expect(response.status).toBe(403)
+
     })
 })

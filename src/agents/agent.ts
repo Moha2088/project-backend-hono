@@ -15,6 +15,7 @@ export const createAgent = (apiKey: string) =>
         instructions,
         model: new OpenAIResponsesModel(new OpenAI({ apiKey }), "gpt-4o"),
         tools: [createProjectTool, getProjectsTool, getTasksTool, createOrganisationTool],
+
     })
 
 export const getAgent = () => {
@@ -25,7 +26,7 @@ export const getAgent = () => {
 export const runAgent = (input: string) => run(getAgent(), input)
 
 if (import.meta.main) {
-    const apiKey = process.env.OPENAI_API_KEY
+    const apiKey = getEnv("OPENAI_API_KEY")
 
     if (!apiKey) {
         throw new Error("OPENAI_API_KEY is not set")
