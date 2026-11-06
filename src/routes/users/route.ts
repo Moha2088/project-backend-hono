@@ -13,7 +13,6 @@ import { getToken } from "../../utils/auth/getToken"
 import { ContentfulStatusCode } from "hono/utils/http-status"
 import { getSupabaseAdmin } from "../../middleware/supabase.middleware"
 
-
 export const userRouter = new Hono<AppEnv>()
 
 userRouter.get("/:id", zValidator("param", getUserSchema), async (c) => {
@@ -75,27 +74,28 @@ userRouter.patch(
 
         const supabase = c.get("supabase")
 
-        const { data: userData, error: userError } = await supabase.auth.getUser(token)
+        const { data: userData, error: userError } =
+            await supabase.auth.getUser(token)
 
-        if(userError) {
+        if (userError) {
             return c.body(null, userError.status as ContentfulStatusCode)
         }
 
-        if(userData.user.id !== id) {
+        if (userData.user.id !== id) {
             return c.body(null, 403)
         }
 
         const updates: Partial<PatchUser> = {}
         const metaDataUpdates: Partial<UserMetaData> = {}
-        
-        if (email) updates.email = email        
+
+        if (email) updates.email = email
         if (password) updates.password = password
 
         if (name) metaDataUpdates.name = name
 
         const updatePayload = {
             ...updates,
-            data: metaDataUpdates,            
+            data: metaDataUpdates,
         }
 
         console.log(updates)
@@ -103,7 +103,7 @@ userRouter.patch(
         const { error } = await supabase.auth.updateUser(updatePayload)
 
         if (error) {
-            return c.json(error, (error.status) as ContentfulStatusCode)
+            return c.json(error, error.status as ContentfulStatusCode)
         }
 
         console.log("Error:")
@@ -129,9 +129,8 @@ userRouter.delete("/:id", zValidator("param", deleteUserSchema), async (c) => {
     const { error } = await supabase.auth.getUser(token)
 
     if (error) {
-        return c.json(error, (error.status) as ContentfulStatusCode)
+        return c.json(error, error.status as ContentfulStatusCode)
     }
-
 
     const adminClient = getSupabaseAdmin(c)
 
@@ -139,7 +138,7 @@ userRouter.delete("/:id", zValidator("param", deleteUserSchema), async (c) => {
         await adminClient.auth.admin.deleteUser(id)
 
     if (deleteError) {
-        return c.json(deleteError, (deleteError.status) as ContentfulStatusCode)
+        return c.json(deleteError, deleteError.status as ContentfulStatusCode)
     }
 
     return c.body(null, 204)
@@ -235,7 +234,7 @@ userRouter.get(
             return c.json(err)
         }
 
-        if(!fileData?.file_path) {
+        if (!fileData?.file_path) {
             return c.body(null, 404)
         }
 
@@ -247,7 +246,7 @@ userRouter.get(
             )
 
         if (error) {
-            return c.json(error, (error.status) as ContentfulStatusCode)
+            return c.json(error, error.status as ContentfulStatusCode)
         }
 
         console.log("Got signed url")
@@ -287,7 +286,7 @@ userRouter.delete(
             .eq("user_id", id)
             .maybeSingle()
 
-        if(!fileData) {
+        if (!fileData) {
             return c.body(null, 404)
         }
 

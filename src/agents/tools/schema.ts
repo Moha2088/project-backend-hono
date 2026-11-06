@@ -12,11 +12,10 @@ export const getProjectTasksToolSchema = z.object({
 export const createProjectToolSchema = postProjectSchema.extend({
     start_date: z.string(),
     end_date: z.string(),
-    organisation_id: z.number()
+    organisation_id: z.number(),
 })
-
 
 export const createOrganisationToolSchema = z.object({
     name: z.string(),
-    description: z.string()
+    description: z.string(),
 })

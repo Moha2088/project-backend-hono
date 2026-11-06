@@ -1,17 +1,19 @@
-import { tool } from "@openai/agents";
-import { createOrganisationToolSchema } from "./schema";
-import { AgentContext } from "../context";
-import z from "zod";
+import { tool } from "@openai/agents"
+import { createOrganisationToolSchema } from "./schema"
+import { AgentContext } from "../context"
+import z from "zod"
 
-
-export const createOrganisationTool = tool<typeof createOrganisationToolSchema, AgentContext>({
+export const createOrganisationTool = tool<
+    typeof createOrganisationToolSchema,
+    AgentContext
+>({
     name: "create_organisation_tool",
     description: "Creates an organisation and assigns the user to it",
     parameters: createOrganisationToolSchema,
     async execute({ name, description }, runContext) {
         console.log("")
-        
-        if(!runContext) {
+
+        if (!runContext) {
             return "No context found!"
         }
 
@@ -21,7 +23,7 @@ export const createOrganisationTool = tool<typeof createOrganisationToolSchema, 
             .from("organisation")
             .insert({
                 name,
-                description
+                description,
             })
             .select("id")
             .maybeSingle()
@@ -36,11 +38,11 @@ export const createOrganisationTool = tool<typeof createOrganisationToolSchema, 
             .from("organisation_user")
             .insert({
                 user_id: userData.user?.id,
-                organisation_id: organisationData?.id
+                organisation_id: organisationData?.id,
             })
 
         console.log(error)
-    }
+    },
 })
 
 export const getOrganisationsTool = tool<any, AgentContext>({
@@ -62,14 +64,13 @@ export const getOrganisationsTool = tool<any, AgentContext>({
                 o:organisation(
                     name,
                     description
-                )`
-            )
+                )`)
             .eq("user_id", user_id)
-        
+
         if (orgError) {
             return "User is not in an organisation"
         }
-        
+
         return orgData
-    }
+    },
 })

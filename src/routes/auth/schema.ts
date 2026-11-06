@@ -14,7 +14,6 @@ export const registerSchema = z.object({
 
 export const loginSchema = registerSchema.omit({ name: true })
 
-
 export const resetPasswordSchema = z.object({
-    email: z.email()
+    email: z.email(),
 })

@@ -2,7 +2,10 @@ import { tool } from "@openai/agents"
 import { getProjectTasksToolSchema } from "./schema"
 import { AgentContext } from "../context"
 
-export const getTasksTool = tool<typeof getProjectTasksToolSchema, AgentContext>({
+export const getTasksTool = tool<
+    typeof getProjectTasksToolSchema,
+    AgentContext
+>({
     name: "get_project_tasks_tool",
     description: "Gets all tasks for a project",
     parameters: getProjectTasksToolSchema,
@@ -21,5 +24,5 @@ export const getTasksTool = tool<typeof getProjectTasksToolSchema, AgentContext>
         if (error) {
             return `Error fetching tasks: ${error.message}`
         }
-    }
+    },
 })

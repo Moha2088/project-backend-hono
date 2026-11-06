@@ -1,9 +1,15 @@
 import { run, tool } from "@openai/agents"
-import { createProjectToolSchema, getOrganisationProjectsToolSchema, getProjectTasksToolSchema } from "./schema"
+import {
+    createProjectToolSchema,
+    getOrganisationProjectsToolSchema,
+    getProjectTasksToolSchema,
+} from "./schema"
 import { AgentContext } from "./context"
 
-
-export const createProjectTool = tool<typeof createProjectToolSchema, AgentContext>({
+export const createProjectTool = tool<
+    typeof createProjectToolSchema,
+    AgentContext
+>({
     name: "create_project_tool",
     description: "Creates a project",
     parameters: createProjectToolSchema,
@@ -14,19 +20,19 @@ export const createProjectTool = tool<typeof createProjectToolSchema, AgentConte
 
         const { supabase } = runContext.context
 
-        const { data, error } = await supabase
-            .from("project")
-            .insert({
-                name,
-                description,
-                start_date: start_date.toString(),
-                end_date: end_date.toString()
-            })
-    }
+        const { data, error } = await supabase.from("project").insert({
+            name,
+            description,
+            start_date: start_date.toString(),
+            end_date: end_date.toString(),
+        })
+    },
 })
 
-
-export const getProjectTasksTool = tool<typeof getProjectTasksToolSchema, AgentContext>({
+export const getProjectTasksTool = tool<
+    typeof getProjectTasksToolSchema,
+    AgentContext
+>({
     name: "get_project_tasks_tool",
     description: "Gets all tasks for a project",
     parameters: getProjectTasksToolSchema,
@@ -45,11 +51,13 @@ export const getProjectTasksTool = tool<typeof getProjectTasksToolSchema, AgentC
         if (error) {
             return `Error fetching tasks: ${error.message}`
         }
-    }
+    },
 })
 
-
-export const getOrganisationProjectsTool = tool<typeof getOrganisationProjectsToolSchema, AgentContext>({
+export const getOrganisationProjectsTool = tool<
+    typeof getOrganisationProjectsToolSchema,
+    AgentContext
+>({
     name: "get_organisation_projects_tool",
     description: "Gets all projects for a users organisation",
     parameters: getOrganisationProjectsToolSchema,
@@ -65,10 +73,10 @@ export const getOrganisationProjectsTool = tool<typeof getOrganisationProjectsTo
             .select()
             .eq("organisation_id", organisationid)
 
-        if(error) {
-            return `Error fetching projects: ${error.message}`  
+        if (error) {
+            return `Error fetching projects: ${error.message}`
         }
 
         return data
-    }
+    },
 })

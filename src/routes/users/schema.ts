@@ -13,7 +13,8 @@ export const patchUserBodySchema = z.object({
         .regex(
             /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/,
             "Password must be at least 8 characters and include an uppercase letter, a lowercase letter, a number, and a special character",
-        ).optional(),
+        )
+        .optional(),
 })
 
 export const patchUserParamSchema = z.object({

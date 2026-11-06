@@ -91,18 +91,20 @@ authRouter.post("/sign-out", async (c) => {
     return c.body(null)
 })
 
-authRouter.post("reset-password/:email", zValidator("param", resetPasswordSchema), async(c) => {
-    const { email } = c.req.valid("param")
+authRouter.post(
+    "reset-password/:email",
+    zValidator("param", resetPasswordSchema),
+    async (c) => {
+        const { email } = c.req.valid("param")
 
-    const supabase = c.get("supabase")
+        const supabase = c.get("supabase")
 
-    const { error } = await supabase
-        .auth
-        .resetPasswordForEmail(email)
-        
-    if(error) {
-        return c.json(error, (error.status) as ContentfulStatusCode)
-    }
+        const { error } = await supabase.auth.resetPasswordForEmail(email)
 
-    return c.body(null, 204)
-})
+        if (error) {
+            return c.json(error, error.status as ContentfulStatusCode)
+        }
+
+        return c.body(null, 204)
+    },
+)

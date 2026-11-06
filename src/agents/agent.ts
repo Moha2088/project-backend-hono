@@ -5,8 +5,7 @@ import { createProjectTool, getProjectsTool } from "./tools/project"
 import { getTasksTool } from "./tools/task"
 import { createOrganisationTool } from "./tools/organisation"
 
-const instructions =
-    `You are a helpful assistant that can not only answer questions about the platform, but also help the user create, update and delete projects. 
+const instructions = `You are a helpful assistant that can not only answer questions about the platform, but also help the user create, update and delete projects. 
     Do not answer questions unrelated to the platform`
 
 export const createAgent = (apiKey: string) =>
@@ -14,8 +13,12 @@ export const createAgent = (apiKey: string) =>
         name: "Project AI assistant",
         instructions,
         model: new OpenAIResponsesModel(new OpenAI({ apiKey }), "gpt-4o"),
-        tools: [createProjectTool, getProjectsTool, getTasksTool, createOrganisationTool],
-
+        tools: [
+            createProjectTool,
+            getProjectsTool,
+            getTasksTool,
+            createOrganisationTool,
+        ],
     })
 
 export const getAgent = () => {
