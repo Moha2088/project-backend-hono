@@ -63,7 +63,7 @@ projectRouter.post(
             return c.json(orgUserErr, 404)
         }
 
-        if (orgUserData.organisation_id != organisation_id) {
+        if (orgUserData.organisation_id !== organisation_id) {
             return c.json(null, 403)
         }
 

@@ -35,7 +35,7 @@ export const createProjectTool = tool<
             return "User is not in an organisation"
         }
 
-        if (orgUserData.organisation_id != organisation_id) {
+        if (orgUserData.organisation_id !== organisation_id) {
             return "User is not part of this organisation"
         }
 
