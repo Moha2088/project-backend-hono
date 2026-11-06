@@ -1,7 +1,8 @@
 import { Hono } from "hono"
 import { AppEnv } from "../../env"
 import { zValidator } from "@hono/zod-validator"
-import { loginSchema, registerSchema } from "./schema"
+import type { ContentfulStatusCode } from "hono/utils/http-status"
+import { loginSchema, registerSchema, resetPasswordSchema } from "./schema"
 import { getToken } from "../../utils/auth/getToken"
 
 export const authRouter = new Hono<AppEnv>()
@@ -44,7 +45,7 @@ authRouter.post("/login", zValidator("json", loginSchema), async (c) => {
     })
 
     if (error) {
-        return c.json(error)
+        return c.json(error, (error.code ?? 400) as ContentfulStatusCode)
     }
 
     return c.json({
@@ -57,7 +58,7 @@ authRouter.get("/me", async (c) => {
 
     const headerValue = c.req.header("Authorization")
 
-    if (!headerValue || !headerValue.startsWith("Bearer")) {
+    if (!headerValue?.startsWith("Bearer")) {
         return c.text("Unauthorized", 401)
     }
 
@@ -89,3 +90,21 @@ authRouter.post("/sign-out", async (c) => {
 
     return c.body(null)
 })
+
+authRouter.post(
+    "reset-password/:email",
+    zValidator("param", resetPasswordSchema),
+    async (c) => {
+        const { email } = c.req.valid("param")
+
+        const supabase = c.get("supabase")
+
+        const { error } = await supabase.auth.resetPasswordForEmail(email)
+
+        if (error) {
+            return c.json(error, error.status as ContentfulStatusCode)
+        }
+
+        return c.body(null, 204)
+    },
+)
