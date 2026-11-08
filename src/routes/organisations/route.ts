@@ -14,7 +14,7 @@ organisationRouter.post(
     "/",
     zValidator("json", postOrganisationSchema),
     async (c) => {
-        const { name } = c.req.valid("json")
+        const { name, description } = c.req.valid("json")
 
         const headerValue = c.req.header("Authorization")
 
@@ -35,7 +35,7 @@ organisationRouter.post(
 
         const { data: orgData, error: orgError } = await supabase
             .from("organisation")
-            .insert({ name })
+            .insert({ name, description })
             .select("id")
             .maybeSingle()
 
@@ -56,7 +56,7 @@ organisationRouter.post(
             return c.json(error)
         }
 
-        return c.json(null, 201)
+        return c.body(null, 201)
     },
 )
 

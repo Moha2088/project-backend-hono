@@ -2,6 +2,7 @@ import z from "zod"
 
 export const postOrganisationSchema = z.object({
     name: z.string(),
+    description: z.string()
 })
 
 export const getOrganisationSchema = z.object({
@@ -12,7 +13,4 @@ export const patchOrganisationParamSchema = z.object({
     id: z.number(),
 })
 
-export const patchOrganisationBodySchema = z.object({
-    name: z.string(),
-    description: z.string(),
-})
+export const patchOrganisationBodySchema = postOrganisationSchema
