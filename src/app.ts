@@ -1,6 +1,6 @@
 import { Hono } from "hono"
 import { supabaseMiddleware } from "./middleware/supabase.middleware"
-import { AppEnv } from "./env"
+import type { AppEnv } from "./env"
 import { secureHeaders } from "hono/secure-headers"
 import { Scalar } from "@scalar/hono-api-reference"
 import { userRouter } from "./routes/users/route"
@@ -10,9 +10,11 @@ import { projectRouter } from "./routes/projects/route"
 import { organisationRouter } from "./routes/organisations/route"
 import { contextStorage } from "hono/context-storage"
 import { agentRouter } from "./routes/agents/route"
+import { sentryPlugin } from "./middleware/sentry.middleware"
 
 export const createApp = () => {
     const app = new Hono<AppEnv>().basePath("/api/v1")
+    app.use(sentryPlugin(app))
     app.use("*", supabaseMiddleware())
     app.use(secureHeaders())
     app.use(contextStorage())
