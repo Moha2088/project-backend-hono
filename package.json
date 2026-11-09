@@ -17,6 +17,8 @@
         "@hono/zod-validator": "^0.9.1",
         "@openai/agents": "^0.21.0",
         "@scalar/hono-api-reference": "^0.12.11",
+        "@sentry/cloudflare": "^11.11.0",
+        "@sentry/hono": "^11.11.0",
         "@supabase/ssr": "^0.12.7",
         "@supabase/supabase-js": "^2.117.3",
         "hono": "^4.13.13",

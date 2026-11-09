@@ -4,6 +4,7 @@ import { zValidator } from "@hono/zod-validator"
 import type { ContentfulStatusCode } from "hono/utils/http-status"
 import { loginSchema, registerSchema, resetPasswordSchema } from "./schema"
 import { getToken } from "../../utils/auth/getToken"
+import { sentryLogger } from "../../logger"
 
 export const authRouter = new Hono<AppEnv>()
 
@@ -47,6 +48,10 @@ authRouter.post("/login", zValidator("json", loginSchema), async (c) => {
     if (error) {
         return c.json(error, (error.code ?? 400) as ContentfulStatusCode)
     }
+
+    sentryLogger.info("User has been logged in", {
+        user_id: data.user.id,
+    })
 
     return c.json({
         access_token: data.session.access_token,

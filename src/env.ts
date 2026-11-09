@@ -8,6 +8,7 @@ export type SupabaseBindings = {
     USERS_BUCKET: string
     PROJECTS_BUCKET: string
     OPENAI_API_KEY: string
+    SENTRY_DSN: string
 }
 
 export type AppEnv = {
