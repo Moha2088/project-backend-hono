@@ -6,7 +6,6 @@ import { loginSchema, registerSchema, resetPasswordSchema } from "./schema"
 import { getToken } from "../../utils/auth/getToken"
 import { sentryLogger } from "../../logger"
 
-
 export const authRouter = new Hono<AppEnv>()
 
 authRouter.post("/register", zValidator("json", registerSchema), async (c) => {
@@ -51,7 +50,7 @@ authRouter.post("/login", zValidator("json", loginSchema), async (c) => {
     }
 
     sentryLogger.info("User has been logged in", {
-        user_id: data.user.id
+        user_id: data.user.id,
     })
 
     return c.json({

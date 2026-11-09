@@ -2,7 +2,7 @@ import z from "zod"
 
 export const postOrganisationSchema = z.object({
     name: z.string(),
-    description: z.string()
+    description: z.string(),
 })
 
 export const getOrganisationSchema = z.object({
