@@ -4,7 +4,7 @@ import {
     getOrganisationProjectsToolSchema,
 } from "./schema"
 import { AgentContext } from "../context"
-import { getState } from "../../utils/projects/getState"
+import { createProject, getProjects } from "../../services/projectService"
 
 export const createProjectTool = tool<
     typeof createProjectToolSchema,
@@ -21,47 +21,25 @@ export const createProjectTool = tool<
             return "No context provided"
         }
 
-        console.log(runContext)
-
         const { supabase, user_id } = runContext.context
 
-        const { data: orgUserData, error: orgUserErr } = await supabase
-            .from("organisation_user")
-            .select()
-            .eq("user_id", user_id)
-            .single()
-
-        if (orgUserErr) {
-            return "User is not in an organisation"
-        }
-
-        if (orgUserData.organisation_id !== organisation_id) {
-            return "User is not part of this organisation"
-        }
-
-        const state = getState({
-            start_date: new Date(start_date),
-            end_date: new Date(end_date),
-        })
-
-        const { data: projectData, error: projectErr } = await supabase
-            .from("project")
-            .insert({
+        const result = await createProject(
+            {
                 name,
                 description,
                 start_date,
                 end_date,
-                state,
                 organisation_id,
-            })
-            .eq("organisation_id", organisation_id)
-            .select("id")
-            .single()
+                user_id,
+            },
+            supabase,
+        )
 
-        const { data, error } = await supabase.from("project_user").insert({
-            project_id: projectData!.id,
-            user_id,
-        })
+        if (!result.ok) {
+            return result.message
+        }
+
+        return result.data
     },
 })
 
@@ -77,14 +55,12 @@ export const getProjectsTool = tool<
             return "Run context not found"
         }
 
-        console.log("Got context", runContext)
-
         const { supabase } = runContext.context
 
-        const { data, error } = await supabase
-            .from("project")
-            .select()
-            .eq("organisation_id", organisationid)
+        const { data, error } = await getProjects(
+            { organisation_id: organisationid },
+            supabase,
+        )
 
         if (error) {
             return `Error fetching projects: ${error.message}`

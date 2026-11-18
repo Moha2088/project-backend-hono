@@ -12,6 +12,14 @@ import {
 import { getToken } from "../../utils/auth/getToken"
 import { ContentfulStatusCode } from "hono/utils/http-status"
 import { getSupabaseAdmin } from "../../middleware/supabase.middleware"
+import {
+    deleteAvatar,
+    deleteUser,
+    getAvatarUrl,
+    getUserProfile,
+    updateUser,
+    uploadAvatar,
+} from "../../services/userService"
 
 export const userRouter = new Hono<AppEnv>()
 
@@ -28,33 +36,18 @@ userRouter.get("/:id", zValidator("param", getUserSchema), async (c) => {
 
     const supabase = c.get("supabase")
 
-    const { data, error } = await supabase.auth.getUser(token)
+    const { data, error } = await getUserProfile(token, supabase)
 
-    if (error) {
+    if (error || !data) {
         return c.body(null, 401)
     }
 
-    if (data.user.id !== id) {
+    if (data.id !== id) {
         return c.body(null, 403)
     }
 
-    return c.json({
-        id: data.user.id,
-        email: data.user.email,
-        role: data.user.role,
-    })
+    return c.json(data)
 })
-
-interface PatchUser {
-    email: string
-    password: string
-}
-
-interface UserMetaData {
-    data: {
-        name: string
-    }
-}
 
 userRouter.patch(
     "/:id",
@@ -85,29 +78,11 @@ userRouter.patch(
             return c.body(null, 403)
         }
 
-        const updates: Partial<PatchUser> = {}
-        const metaDataUpdates: Partial<UserMetaData> = {}
-
-        if (email) updates.email = email
-        if (password) updates.password = password
-
-        if (name) metaDataUpdates.name = name
-
-        const updatePayload = {
-            ...updates,
-            data: metaDataUpdates,
-        }
-
-        console.log(updates)
-
-        const { error } = await supabase.auth.updateUser(updatePayload)
+        const { error } = await updateUser({ email, name, password }, supabase)
 
         if (error) {
             return c.json(error, error.status as ContentfulStatusCode)
         }
-
-        console.log("Error:")
-        console.log(error)
 
         return c.body(null, 204)
     },
@@ -134,8 +109,7 @@ userRouter.delete("/:id", zValidator("param", deleteUserSchema), async (c) => {
 
     const adminClient = getSupabaseAdmin(c)
 
-    const { data, error: deleteError } =
-        await adminClient.auth.admin.deleteUser(id)
+    const { data, error: deleteError } = await deleteUser(id, adminClient)
 
     if (deleteError) {
         return c.json(deleteError, deleteError.status as ContentfulStatusCode)
@@ -169,33 +143,16 @@ userRouter.post("/upload", async (c) => {
         return c.text("File is required", 400)
     }
 
-    const currentUserId = userData.user.id
-
-    const { data, error } = await supabase.storage
-        .from(c.env.USERS_BUCKET)
-        .upload(`${currentUserId}/avatars/${file.name}`, file)
-
-    if (error) {
-        return c.json(error)
-    }
-
-    console.log("full_path", data.path)
-
-    const { error: saveErr } = await supabase
-        .from("profiles")
-        .update({
-            file_path: data.path,
-        })
-        .eq("user_id", currentUserId)
-
-    console.log(
-        "Updated row with user_id: " +
-            currentUserId +
-            " with path: " +
-            data.path,
+    const { error } = await uploadAvatar(
+        {
+            user_id: userData.user.id,
+            file,
+            bucket: c.env.USERS_BUCKET,
+        },
+        supabase,
     )
 
-    if (saveErr) {
+    if (error) {
         return c.json(error)
     }
 
@@ -224,35 +181,29 @@ userRouter.get(
             return c.body(null, 401)
         }
 
-        const { data: fileData, error: err } = await supabase
-            .from("profiles")
-            .select("file_path")
-            .eq("user_id", id)
-            .maybeSingle()
+        const { data, error } = await getAvatarUrl(
+            {
+                user_id: id,
+                bucket: c.env.USERS_BUCKET,
+                expiresIn: Number(c.env.SIGNED_URL_EXPIRATION),
+            },
+            supabase,
+        )
 
-        if (err) {
-            return c.json(err)
+        if (error) {
+            const status =
+                "status" in error && typeof error.status === "number"
+                    ? error.status
+                    : 500
+            return c.json(error, status as ContentfulStatusCode)
         }
 
-        if (!fileData?.file_path) {
+        if (!data?.signedUrl) {
             return c.body(null, 404)
         }
 
-        const { data, error } = await supabase.storage
-            .from(c.env.USERS_BUCKET)
-            .createSignedUrl(
-                fileData.file_path,
-                Number(c.env.SIGNED_URL_EXPIRATION),
-            )
-
-        if (error) {
-            return c.json(error, error.status as ContentfulStatusCode)
-        }
-
-        console.log("Got signed url")
-
         return c.json({
-            signedUrl: data?.signedUrl,
+            signedUrl: data.signedUrl,
         })
     },
 )
@@ -280,29 +231,20 @@ userRouter.delete(
             return c.body(null, 401)
         }
 
-        const { data: fileData } = await supabase
-            .from("profiles")
-            .select("file_path")
-            .eq("user_id", id)
-            .maybeSingle()
+        const { error, notFound } = await deleteAvatar(
+            {
+                user_id: id,
+                bucket: "users",
+            },
+            supabase,
+        )
 
-        if (!fileData) {
+        if (notFound) {
             return c.body(null, 404)
         }
 
-        const { data, error } = await supabase.storage
-            .from("users")
-            .remove([fileData?.file_path ?? ""])
-
-        const { error: deleteErr } = await supabase
-            .from("profiles")
-            .update({
-                file_path: null,
-            })
-            .eq("user_id", id)
-
-        if (deleteErr) {
-            return c.json(deleteErr, 500)
+        if (error) {
+            return c.json(error, 500)
         }
 
         return c.body(null, 204)

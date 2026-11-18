@@ -24,7 +24,7 @@ export const getSupabaseAdmin = (c: Context<AppEnv>) => {
         supabaseEnv.SUPABASE_SECRET_KEY,
         {
             auth: {
-                autoRefreshToken: false,
+                autoRefreshToken: true,
                 persistSession: false,
             },
         },

@@ -1,12 +1,11 @@
 import { Hono } from "hono"
-import { AppEnv, getEnv } from "../../env"
-import { createAgent, getAgent } from "../../agents/agent"
-import { Agent, run, RunResult } from "@openai/agents"
-import { AgentContext } from "../../agents/context"
+import type { AppEnv } from "../../env"
 import { zValidator } from "@hono/zod-validator"
 import { agentInputSchema } from "./schema"
-import { ContentfulStatusCode } from "hono/utils/http-status"
+import type { ContentfulStatusCode } from "hono/utils/http-status"
 import { getToken } from "../../utils/auth/getToken"
+import { runAgent } from "../../services/agentService"
+import OpenAI from "openai"
 
 export const agentRouter = new Hono<AppEnv>()
 
@@ -16,8 +15,6 @@ agentRouter.post(
     async (c) => {
         const { input } = c.req.valid("json")
 
-        const agent = getAgent()
-
         const supabase = c.get("supabase")
 
         const { data, error } = await supabase.auth.getUser()
@@ -26,15 +23,19 @@ agentRouter.post(
             return c.json(error, error.status as ContentfulStatusCode)
         }
 
-        const result = await run<typeof agent, AgentContext>(agent, input, {
-            context: {
-                user_id: data.user.id,
-                supabase,
-            },
+        const client = new OpenAI()
+
+        const { id: conversationId } = await client.conversations.create()
+
+        const output = await runAgent({
+            input,
+            user_id: data.user.id,
+            supabase,
+            conversationId,
         })
 
         return c.json({
-            output: result.finalOutput,
+            output,
         })
     },
 )
@@ -62,17 +63,14 @@ agentRouter.post(
             return c.body(null, 401)
         }
 
-        const agent = getAgent()
-
-        const result = await run<typeof agent, AgentContext>(agent, input, {
-            context: {
-                user_id: userData.user.id,
-                supabase,
-            },
+        const output = await runAgent({
+            input,
+            user_id: userData.user.id,
+            supabase,
         })
 
         return c.json({
-            output: result.finalOutput,
+            output,
         })
     },
 )
@@ -99,17 +97,14 @@ agentRouter.get(
             return c.body(null, 401)
         }
 
-        const agent = getAgent()
-
-        const result = await run<typeof agent, AgentContext>(agent, input, {
-            context: {
-                user_id: userData.user.id,
-                supabase,
-            },
+        const output = await runAgent({
+            input,
+            user_id: userData.user.id,
+            supabase,
         })
 
         return c.json({
-            output: result.finalOutput,
+            output,
         })
     },
 )

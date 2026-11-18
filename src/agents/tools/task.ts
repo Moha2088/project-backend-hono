@@ -1,6 +1,7 @@
 import { tool } from "@openai/agents"
 import { getProjectTasksToolSchema } from "./schema"
 import { AgentContext } from "../context"
+import { getTasks } from "../../services/taskService"
 
 export const getTasksTool = tool<
     typeof getProjectTasksToolSchema,
@@ -16,13 +17,15 @@ export const getTasksTool = tool<
 
         const { supabase } = runContext.context
 
-        const { data, error } = await supabase
-            .from("task")
-            .select()
-            .eq("project_id", projectId)
+        const { data, error } = await getTasks(
+            { project_id: projectId },
+            supabase,
+        )
 
         if (error) {
             return `Error fetching tasks: ${error.message}`
         }
+
+        return data
     },
 })

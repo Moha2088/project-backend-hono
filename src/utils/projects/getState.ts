@@ -12,17 +12,11 @@ export function getState(params: GetStateParams): State {
 
     const current_date = new Date()
 
-    if (current_date < start_date) {
-        state = "PENDING"
-    }
-
-    if (current_date < end_date) {
-        state = "ACTIVE"
-    }
-
-    if (current_date > end_date) {
-        state = "FINISHED"
-    }
-
+    state =
+        current_date < start_date
+            ? "PENDING"
+            : current_date < end_date
+              ? "ACTIVE"
+              : "FINISHED"
     return state
 }

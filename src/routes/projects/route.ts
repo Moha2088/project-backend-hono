@@ -6,10 +6,13 @@ import {
     postProjectParamSchema,
     postProjectSchema,
 } from "./schema"
-import { State } from "./types"
-import { getState } from "../../utils/projects/getState"
 import { ContentfulStatusCode } from "hono/utils/http-status"
 import { getToken } from "../../utils/auth/getToken"
+import {
+    createProject,
+    getProjectFileUrl,
+    uploadProjectFile,
+} from "../../services/projectService"
 
 export const projectRouter = new Hono<AppEnv>()
 projectRouter.use(async (c, next) => {
@@ -41,11 +44,6 @@ projectRouter.post(
 
         const supabase = c.get("supabase")
 
-        const state: State = getState({
-            start_date,
-            end_date,
-        })
-
         const { data: userData, error: userErr } =
             await supabase.auth.getUser(token)
 
@@ -53,42 +51,23 @@ projectRouter.post(
             return c.json(userErr, userErr.status as ContentfulStatusCode)
         }
 
-        const { data: orgUserData, error: orgUserErr } = await supabase
-            .from("organisation_user")
-            .select()
-            .eq("user_id", userData.user.id)
-            .single()
-
-        if (orgUserErr) {
-            return c.json(orgUserErr, 404)
-        }
-
-        if (orgUserData.organisation_id !== organisation_id) {
-            return c.json(null, 403)
-        }
-
-        const { data: projectData, error: projectErr } = await supabase
-            .from("project")
-            .insert({
+        const result = await createProject(
+            {
                 name,
                 description,
-                start_date: start_date.toISOString(),
-                end_date: end_date.toISOString(),
-
-                state,
+                start_date,
+                end_date,
                 organisation_id,
-            })
-            .eq("organisation_id", organisation_id)
-            .select("id")
-            .single()
+                user_id: userData.user.id,
+            },
+            supabase,
+        )
 
-        const { data, error } = await supabase.from("project_user").insert({
-            project_id: projectData!.id,
-            user_id: userData.user.id,
-        })
-
-        if (error) {
-            return c.json(error, 500)
+        if (!result.ok) {
+            return c.json(
+                result.error ?? null,
+                result.status as ContentfulStatusCode,
+            )
         }
 
         return c.body(null, 201)
@@ -118,11 +97,14 @@ projectRouter.post("/upload", async (c) => {
         return c.json(userError)
     }
 
-    const filePath = `${userData.user?.id}/${file.name}`
-
-    const { data, error } = await supabase.storage
-        .from(c.env.PROJECTS_BUCKET)
-        .upload(filePath, file)
+    const { error } = await uploadProjectFile(
+        {
+            user_id: userData.user.id,
+            file,
+            bucket: c.env.PROJECTS_BUCKET,
+        },
+        supabase,
+    )
 
     if (error) {
         return c.json(error, error.status as ContentfulStatusCode)
@@ -144,9 +126,14 @@ projectRouter.get("/image", zValidator("json", getFileSchema), async (c) => {
 
     const expiresIn = Number(c.env.SIGNED_URL_EXPIRATION ?? "3600")
 
-    const { data, error } = await supabase.storage
-        .from(c.env.PROJECTS_BUCKET)
-        .createSignedUrl(file_path, expiresIn)
+    const { data, error } = await getProjectFileUrl(
+        {
+            file_path,
+            expiresIn,
+            bucket: c.env.PROJECTS_BUCKET,
+        },
+        supabase,
+    )
 
     if (error) {
         return c.json(error)
