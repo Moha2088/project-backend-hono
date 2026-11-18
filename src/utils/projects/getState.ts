@@ -7,11 +7,16 @@ interface GetStateParams {
 
 export function getState(params: GetStateParams): State {
     const { start_date, end_date } = params
-    
+
     let state: State = "PENDING"
 
     const current_date = new Date()
-    
-    state = current_date < start_date ? "PENDING" : current_date < end_date ? "ACTIVE" : "FINISHED"
+
+    state =
+        current_date < start_date
+            ? "PENDING"
+            : current_date < end_date
+              ? "ACTIVE"
+              : "FINISHED"
     return state
 }

@@ -20,11 +20,13 @@ export const createApp = () => {
     app.use(secureHeaders())
     app.use(contextStorage())
 
-    app.use(cors({
-        origin: "http://localhost:3000",
-        allowMethods: ["POST", "PUT", "PATCH", "GET", "DELETE"],
-        credentials: true
-    }))
+    app.use(
+        cors({
+            origin: "http://localhost:3000",
+            allowMethods: ["POST", "PUT", "PATCH", "GET", "DELETE"],
+            credentials: true,
+        }),
+    )
 
     app.route("/users", userRouter)
     app.route("/auth", authRouter)
