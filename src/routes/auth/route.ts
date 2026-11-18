@@ -5,6 +5,13 @@ import type { ContentfulStatusCode } from "hono/utils/http-status"
 import { loginSchema, registerSchema, resetPasswordSchema } from "./schema"
 import { getToken } from "../../utils/auth/getToken"
 import { sentryLogger } from "../../logger"
+import {
+    getAuthenticatedUser,
+    loginUser,
+    registerUser,
+    resetPassword,
+    signOut,
+} from "../../services/authService"
 
 export const authRouter = new Hono<AppEnv>()
 
@@ -13,15 +20,10 @@ authRouter.post("/register", zValidator("json", registerSchema), async (c) => {
 
     const supabase = c.get("supabase")
 
-    const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-            data: {
-                name,
-            },
-        },
-    })
+    const { data, error } = await registerUser(
+        { email, name, password },
+        supabase,
+    )
 
     if (error) {
         return c.json(error)
@@ -40,10 +42,7 @@ authRouter.post("/login", zValidator("json", loginSchema), async (c) => {
 
     const supabase = c.get("supabase")
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-    })
+    const { data, error } = await loginUser({ email, password }, supabase)
 
     if (error) {
         return c.json(error, (error.code ?? 400) as ContentfulStatusCode)
@@ -69,7 +68,7 @@ authRouter.get("/me", async (c) => {
 
     const token = getToken(headerValue)
 
-    const { data, error } = await supabase.auth.getUser(token)
+    const { data, error } = await getAuthenticatedUser(token, supabase)
 
     if (error) {
         return c.json(error)
@@ -87,7 +86,7 @@ authRouter.get("/me", async (c) => {
 authRouter.post("/sign-out", async (c) => {
     const supabase = c.get("supabase")
 
-    const { error } = await supabase.auth.signOut()
+    const { error } = await signOut(supabase)
 
     if (error) {
         return c.json(error)
@@ -104,7 +103,7 @@ authRouter.post(
 
         const supabase = c.get("supabase")
 
-        const { error } = await supabase.auth.resetPasswordForEmail(email)
+        const { error } = await resetPassword(email, supabase)
 
         if (error) {
             return c.json(error, error.status as ContentfulStatusCode)

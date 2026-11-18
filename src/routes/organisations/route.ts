@@ -7,6 +7,13 @@ import {
 } from "./schema"
 import { zValidator } from "@hono/zod-validator"
 import { getToken } from "../../utils/auth/getToken"
+import {
+    createOrganisation,
+    getUserOrganisations,
+    updateOrganisation,
+} from "../../services/organisationService"
+import { getAuthenticatedUser } from "../../services/authService"
+import * as Sentry from "@sentry/cloudflare"
 
 export const organisationRouter = new Hono<AppEnv>()
 
@@ -26,34 +33,26 @@ organisationRouter.post(
 
         const token = getToken(headerValue)
 
-        const { data: userData, error: userError } =
-            await supabase.auth.getUser(token)
+        const { data: userData, error: userError } = await getAuthenticatedUser(
+            token,
+            supabase,
+        )
 
         if (userError) {
             return c.body(null, 401)
         }
 
-        const { data: orgData, error: orgError } = await supabase
-            .from("organisation")
-            .insert({ name, description })
-            .select("id")
-            .maybeSingle()
-
-        if (orgError) {
-            return c.json(orgError)
-        }
-
-        const createdOrganisationId = orgData?.id
-
-        const { data, error } = await supabase
-            .from("organisation_user")
-            .insert({
-                organisation_id: createdOrganisationId,
-                user_id: userData.user.id,
-            })
-
-        if (error) {
-            return c.json(error)
+        try {
+            await createOrganisation(
+                {
+                    name,
+                    description,
+                    user_id: userData.user.id,
+                },
+                supabase,
+            )
+        } catch (err) {
+            return c.json(err, 500)
         }
 
         return c.body(null, 201)
@@ -69,50 +68,40 @@ organisationRouter.get("/me", async (c: Context<AppEnv>) => {
 
     const supabase = c.get("supabase")
 
-    const token = getToken(headerValue)
+    const spanRes = await Sentry.startSpan(
+        { name: "validation-span", op: "auth" },
+        async () => {
+            const token = getToken(headerValue)
 
-    const { data: userData, error: userError } =
-        await supabase.auth.getUser(token)
+            const { data, error } = await getAuthenticatedUser(token, supabase)
 
-    if (userError) {
+            if (error) {
+                return null
+            }
+
+            return { user_id: data.user.id }
+        },
+    )
+
+    if (!spanRes) {
         return c.body(null, 401)
     }
 
-    const { data, error } = await supabase
-        .from("organisation_user")
-        .select(`
-                organisation_id
-            `)
-        .eq("user_id", userData.user.id)
-        .maybeSingle()
+    const { data, error } = await getUserOrganisations(
+        { user_id: spanRes.user_id },
+        supabase,
+    )
 
     if (error) {
         return c.json(error)
     }
 
-    if (!data?.organisation_id) {
+    if (!data || data.length === 0) {
         return c.body(null, 404)
     }
 
-    const { data: orgData, error: orgError } = await supabase
-        .from("organisation")
-        .select(`
-                    name,
-                    description,
-                    projects:project(
-                        id,
-                        name,
-                    )
-                `)
-        .eq("id", data.organisation_id)
-
-    return c.json({})
+    return c.json(data)
 })
-
-interface PatchOrganisationParams {
-    name: string
-    description: string
-}
 
 organisationRouter.patch(
     "/:id",
@@ -132,22 +121,16 @@ organisationRouter.patch(
 
         const token = getToken(headerValue)
 
-        const { data: userData, error: userError } =
-            await supabase.auth.getUser(token)
+        const { error: userError } = await getAuthenticatedUser(token, supabase)
 
         if (userError) {
             return c.body(null, 401)
         }
 
-        const updates: Partial<PatchOrganisationParams> = {}
-
-        if (name) updates.name = name
-        if (description) updates.description = description
-
-        const { data, error } = await supabase
-            .from("organisation")
-            .update(updates)
-            .eq("id", id)
+        const { error } = await updateOrganisation(
+            { id, name, description },
+            supabase,
+        )
 
         if (error) {
             return c.json(error)

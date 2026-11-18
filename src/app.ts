@@ -11,6 +11,7 @@ import { organisationRouter } from "./routes/organisations/route"
 import { contextStorage } from "hono/context-storage"
 import { agentRouter } from "./routes/agents/route"
 import { sentryPlugin } from "./middleware/sentry.middleware"
+import { cors } from "hono/cors"
 
 export const createApp = () => {
     const app = new Hono<AppEnv>().basePath("/api/v1")
@@ -18,6 +19,12 @@ export const createApp = () => {
     app.use("*", supabaseMiddleware())
     app.use(secureHeaders())
     app.use(contextStorage())
+
+    app.use(cors({
+        origin: "http://localhost:3000",
+        allowMethods: ["POST", "PUT", "PATCH", "GET", "DELETE"],
+        credentials: true
+    }))
 
     app.route("/users", userRouter)
     app.route("/auth", authRouter)
